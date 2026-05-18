@@ -1,0 +1,28 @@
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# Virtual environment (jangan ikut masuk container)
+venv/
+env/
+.venv/
+
+# Log files (di-mount sebagai volume)
+logs/
+*.log
+
+# Development tools
+.git/
+.gitignore
+.env.example
+README.md
+*.md
+
+# IDE
+.vscode/
+.idea/
+*.swp

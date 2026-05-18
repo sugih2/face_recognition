@@ -1,0 +1,38 @@
+services:
+  face-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: face_recognition_service
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+      - deepface-models:/root/.deepface
+      - ./logs:/app/logs
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - ENV=local
+      - WEB_CONCURRENCY=2
+      - MALLOC_CHECK_=0          # ← tambah ini
+      - PYTHONMALLOC=malloc
+    deploy:
+      resources:
+        limits:
+          memory: 3G
+          cpus: '4.0'
+        reservations:
+          memory: 1G
+          cpus: '2.0'
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  deepface-models:
+    name: deepface_models_cache

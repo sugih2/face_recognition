@@ -1,0 +1,13 @@
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+deepface==0.0.91
+tensorflow-cpu==2.16.1
+tf-keras==2.16.0
+opencv-python-headless==4.9.0.80
+Pillow==10.3.0
+numpy==1.24.3
+python-multipart==0.0.9
+aiofiles==23.2.1
+httpx==0.27.0
+python-dotenv==1.0.1
+loguru==0.7.2
