@@ -1,0 +1,32 @@
+services:
+  face-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: face_recognition_service
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - deepface-models:/root/.deepface
+      - ./logs:/app/logs
+    env_file:
+      - .env.production
+    deploy:
+      resources:
+        limits:
+          memory: 16G
+          cpus: '8.0'
+        reservations:
+          memory: 4G
+          cpus: '4.0'
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+volumes:
+  deepface-models:
+    name: deepface_models_cache
