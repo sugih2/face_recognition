@@ -1,0 +1,15 @@
+name: Deploy Face Recognition Service
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on:
+      group: anyar-runners
+      labels: [self-hosted, server-69]
+
+    steps:
+      - name: Deploy Face Recognition Service
+        run: /bin/bash /opt/face-recognition/deploy.sh
