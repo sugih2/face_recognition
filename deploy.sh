@@ -7,7 +7,7 @@ COMPOSE_FILE="docker-compose.prod.yml"
 SERVICE_NAME="face-service"
 
 echo "=========================================="
-echo " Deploy Face Recognition Service"
+echo " Deploy Face Recognition Service V1"
 echo " $(date '+%Y-%m-%d %H:%M:%S')"
 echo "=========================================="
 
