@@ -11,20 +11,26 @@ services:
       - ./logs:/app/logs
     env_file:
       - .env.production
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - MALLOC_CHECK_=0
+      - PYTHONMALLOC=malloc
+      - WEB_CONCURRENCY=6
     deploy:
       resources:
         limits:
-          memory: 16G
+          memory: 8G
           cpus: '8.0'
         reservations:
-          memory: 4G
-          cpus: '4.0'
+          memory: 3G
+          cpus: '2.0'
     restart: always
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
       interval: 30s
       timeout: 10s
-      retries: 5
+      retries: 3
       start_period: 120s
 
 volumes:
