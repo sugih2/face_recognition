@@ -20,14 +20,12 @@ git reset --hard HEAD
 git pull origin main
 echo "✓ Code updated"
 
-echo "[3/6] Hapus image lama untuk hindari double storage..."
-# Hapus hanya image service ini, bukan semua image
+echo "[3/6] Hapus container lama..."
 docker compose -f $COMPOSE_FILE rm -f $SERVICE_NAME 2>/dev/null || true
 docker image prune -f --filter "label=service=face-recognition" 2>/dev/null || true
-echo "✓ Image lama dibersihkan"
+echo "✓ Container lama dibersihkan"
 
 echo "[4/6] Rebuilding Docker image..."
-# Tanpa --no-cache agar pakai layer cache — lebih cepat dan hemat storage
 docker compose -f $COMPOSE_FILE build $SERVICE_NAME
 echo "✓ Image rebuilt"
 
@@ -36,27 +34,34 @@ docker compose -f $COMPOSE_FILE up -d --force-recreate $SERVICE_NAME
 echo "✓ Service restarted"
 
 echo "[6/6] Waiting for service to be healthy..."
-MAX_WAIT=120
+MAX_WAIT=180
 WAITED=0
+HEALTHY=false
 
 while [ $WAITED -lt $MAX_WAIT ]; do
-    STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:${HOST_PORT}/health 2>/dev/null)
+    STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+        --connect-timeout 5 \
+        --max-time 10 \
+        http://127.0.0.1:${HOST_PORT}/health 2>/dev/null || echo "000")
+
+    echo "  Status: $STATUS | ($WAITED/$MAX_WAIT detik)"
+
     if [ "$STATUS" = "200" ]; then
+        HEALTHY=true
         echo "✓ Service healthy!"
         break
     fi
-    echo "  Menunggu... ($WAITED/$MAX_WAIT detik)"
-    sleep 5
-    WAITED=$((WAITED + 5))
+
+    sleep 10
+    WAITED=$((WAITED + 10))
 done
 
-if [ $WAITED -ge $MAX_WAIT ]; then
+if [ "$HEALTHY" != "true" ]; then
     echo "✗ Service tidak respond setelah ${MAX_WAIT} detik!"
-    docker compose -f $COMPOSE_FILE logs --tail 30 $SERVICE_NAME
+    docker compose -f $COMPOSE_FILE logs --tail=50 $SERVICE_NAME
     exit 1
 fi
 
-# Bersihkan dangling image sisa build
 docker image prune -f
 echo "✓ Dangling image dibersihkan"
 
