@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile.prod
     container_name: face_recognition_service
     ports:
-      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8012:8001"
     volumes:
       - deepface-models:/root/.deepface
       - ./logs:/app/logs
