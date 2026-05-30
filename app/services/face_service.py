@@ -6,10 +6,76 @@ from loguru import logger
 
 MODEL_NAME       = "Facenet512"
 DETECTOR_BACKEND = "retinaface"
+# DETECTOR_BACKEND = "opencv"
 MIN_FACE_SIZE    = (80, 80)
+MIN_CONFIDENCE = 0.85
 
 
 class FaceService:
+
+    @staticmethod
+    def _validate_image_quality(img: Image.Image) -> dict:
+        """
+        Validasi kualitas foto sebelum dikirim ke RetinaFace.
+        Return: {"valid": True} atau {"valid": False, "reason": "..."}
+        """
+        img_array = np.array(img)
+
+        # 1. Validasi resolusi
+        w, h = img.size
+        if w < MIN_RESOLUTION_W or h < MIN_RESOLUTION_H:
+            return {
+                "valid" : False,
+                "reason": f"Resolusi foto terlalu kecil ({w}x{h}px). Minimal {MIN_RESOLUTION_W}x{MIN_RESOLUTION_H}px."
+            }
+
+        if w > MAX_RESOLUTION_W or h > MAX_RESOLUTION_H:
+            return {
+                "valid" : False,
+                "reason": f"Resolusi foto terlalu besar ({w}x{h}px). Maksimal {MAX_RESOLUTION_W}x{MAX_RESOLUTION_H}px."
+            }
+
+        # 2. Validasi kecerahan (brightness)
+        gray       = cv2.cvtColor(img_array, cv2.COLOR_RGB2GRAY)
+        brightness = float(np.mean(gray))
+
+        if brightness < MIN_BRIGHTNESS:
+            return {
+                "valid" : False,
+                "reason": f"Foto terlalu gelap (brightness: {brightness:.1f}). Pastikan pencahayaan cukup."
+            }
+
+        if brightness > MAX_BRIGHTNESS:
+            return {
+                "valid" : False,
+                "reason": f"Foto terlalu terang/overexposed (brightness: {brightness:.1f}). Hindari cahaya langsung ke kamera."
+            }
+
+        # 3. Validasi ketajaman (sharpness) — blur detection
+        sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+
+        if sharpness < MIN_SHARPNESS:
+            return {
+                "valid" : False,
+                "reason": f"Foto terlalu buram (sharpness: {sharpness:.1f}). Pastikan kamera fokus dan tidak goyang."
+            }
+
+        # 4. Validasi kontras — foto flat/monoton
+        contrast = float(np.std(gray))
+        if contrast < 20:
+            return {
+                "valid" : False,
+                "reason": "Kontras foto terlalu rendah. Pastikan ada perbedaan cahaya antara wajah dan background."
+            }
+
+        logger.debug(
+            f"[validate] ✓ Resolusi: {w}x{h}, "
+            f"Brightness: {brightness:.1f}, "
+            f"Sharpness: {sharpness:.1f}, "
+            f"Contrast: {contrast:.1f}"
+        )
+
+        return {"valid": True}
 
     @staticmethod
     def warmup_model() -> None:
@@ -67,6 +133,14 @@ class FaceService:
                     "Wajah terlalu kecil atau terlalu jauh dari kamera. Dekatkan wajah ke kamera."
                 )
 
+            if confidence < MIN_CONFIDENCE:
+                logger.warning(f"[extract_single] Confidence terlalu rendah: {confidence:.4f}")
+                return FaceService._error_result(
+                    f"Kualitas deteksi wajah rendah ({round(confidence * 100, 1)}%). "
+                    "Pastikan seluruh wajah terlihat jelas dan tidak ada yang terhalangi."
+                )
+
+
             logger.success(
                 f"[extract_single] ✓ Embedding berhasil. "
                 f"Confidence: {confidence:.4f}, "
@@ -85,7 +159,7 @@ class FaceService:
         except ValueError as e:
             logger.warning(f"[extract_single] Wajah tidak terdeteksi (ValueError): {e}")
             return FaceService._error_result(
-                "Wajah tidak terdeteksi pada foto. Pastikan pencahayaan cukup dan wajah terlihat jelas."
+                "Wajah tidak terdeteksi pada foto. Pastikan mengikuti panduan dan peraturan absensi."
             )
         except Exception as e:
             logger.error(f"[extract_single] Error tidak terduga: {e}")
