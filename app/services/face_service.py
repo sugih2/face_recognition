@@ -170,9 +170,10 @@ class FaceService:
         total = len(images_bytes)
         logger.info(f"[extract_batch] Mulai proses {total} foto...")
 
-        embeddings     = []
-        confidences    = []
-        failed_indices = []
+        embeddings      = []
+        confidences     = []
+        failed_indices  = []
+        failed_reasons  = []
 
         for idx, image_bytes in enumerate(images_bytes):
             logger.info(f"[extract_batch] Memproses foto {idx+1}/{total}...")
@@ -182,13 +183,17 @@ class FaceService:
                 embeddings.append(result["embedding"])
                 confidences.append(result["confidence"])
                 logger.success(
-                    f"[extract_batch] ✓ Foto {idx+1}/{total} OK "
-                    f"(confidence={result['confidence']:.4f})"
+                    f"[extract_batch] Foto {idx+1}/{total} OK "
+                    f"(confidence={result['confidence']:.4f}, detector={result.get('detector', 'unknown')})"
                 )
             else:
                 failed_indices.append(idx)
+                failed_reasons.append({
+                    "foto"   : idx + 1,
+                    "alasan" : result["error"],
+                })
                 logger.warning(
-                    f"[extract_batch] ✗ Foto {idx+1}/{total} GAGAL — {result['error']}"
+                    f"[extract_batch] Foto {idx+1}/{total} GAGAL - {result['error']}"
                 )
 
         logger.info(
@@ -204,11 +209,19 @@ class FaceService:
                 "total_input"   : total,
                 "total_success" : 0,
                 "failed_indices": failed_indices,
+                "failed_reasons": failed_reasons,
                 "error"         : "Semua foto gagal di-extract. Pastikan wajah terlihat jelas, pencahayaan cukup, dan tidak ada objek yang menghalangi wajah.",
                 "message"       : None,
             }
 
-        if len(embeddings) < 2:
+        if failed_indices:
+            detail_pesan = " | ".join([
+                f"Foto {f['foto']}: {f['alasan']}"
+                for f in failed_reasons
+            ])
+
+            logger.warning(f"[extract_batch] Detail gagal: {detail_pesan}")
+
             return {
                 "embeddings"    : [],
                 "confidences"   : [],
@@ -216,13 +229,14 @@ class FaceService:
                 "total_input"   : total,
                 "total_success" : len(embeddings),
                 "failed_indices": failed_indices,
-                "error"         : f"Hanya {len(embeddings)} dari {total} foto berhasil diproses. Minimal 2 foto valid diperlukan untuk enrollment.",
+                "failed_reasons": failed_reasons,
+                "error"         : f"Enrollment gagal. {detail_pesan}. Silakan ulangi pengambilan foto.",
                 "message"       : None,
             }
 
         avg_confidence = sum(confidences) / len(confidences)
         logger.success(
-            f"[extract_batch] ✓ Batch selesai. "
+            f"[extract_batch] Batch selesai. "
             f"{len(embeddings)}/{total} foto valid. "
             f"Rata-rata confidence: {avg_confidence:.4f}"
         )
@@ -234,6 +248,7 @@ class FaceService:
             "total_input"   : total,
             "total_success" : len(embeddings),
             "failed_indices": failed_indices,
+            "failed_reasons": [],
             "error"         : None,
             "message"       : f"{len(embeddings)} dari {total} foto berhasil diproses. Rata-rata confidence: {round(avg_confidence * 100, 2)}%",
         }
