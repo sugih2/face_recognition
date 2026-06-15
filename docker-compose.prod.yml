@@ -16,21 +16,21 @@ services:
       - PYTHONDONTWRITEBYTECODE=1
       - MALLOC_CHECK_=0
       - PYTHONMALLOC=malloc
-      - WEB_CONCURRENCY=6
+      - WEB_CONCURRENCY=4
     deploy:
       resources:
         limits:
-          memory: 8G
+          memory: 14G
           cpus: '8.0'
         reservations:
-          memory: 3G
+          memory: 4G
           cpus: '2.0'
     restart: always
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
       interval: 30s
-      timeout: 10s
-      retries: 3
+      timeout: 30s
+      retries: 5
       start_period: 120s
 
 volumes:
